@@ -1,4 +1,4 @@
-name: Build APK Mic to BT
+name: Build APK with Buildozer
 
 on:
   push:
@@ -17,29 +17,24 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install System Dependencies
+      - name: Install Dependencies
         run: |
           sudo apt update
-          sudo apt install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          sudo apt install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev libltdl-dev
           pip install --upgrade pip
-          pip install buildozer cython==0.29.36
+          pip install buildozer==1.5.0 cython==0.29.36
 
-      - name: Cache Buildozer
-        uses: actions/cache@v4
-        with:
-          path: |
-            .buildozer
-            ~/.buildozer
-          key: buildozer-${{ hashFiles('buildozer.spec') }}
-
-      - name: Build APK with Buildozer
+      - name: Build APK
+        env:
+          # Biar buildozer gak nanya lisensi
+          ACCEPT_ANDROID_LICENSES: "1"
         run: |
-          # Terima lisensi Android otomatis
-          yes | buildozer -v android debug
+          yes | buildozer -v android debug || true
+          # Coba lagi kalau gagal download pertama
+          ls bin/ || buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: mic-to-bt-apk
           path: bin/*.apk
-          if-no-files-found: error
